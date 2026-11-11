@@ -818,7 +818,7 @@ MonoBehaviour:
   playertransform: {fileID: 1029555404}
   orientationtransform: {fileID: 1139665422}
   playervisualtransform: {fileID: 8221821467153179546}
-  rotationSpeed: 1
+  rotationSpeed: 2
 --- !u!1 &1760096514
 GameObject:
   m_ObjectHideFlags: 0
