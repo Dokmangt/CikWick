@@ -1,7 +1,11 @@
 using UnityEngine;
+using System;
 
-public class Player : MonoBehaviour
+public class PlayerController : MonoBehaviour
 {
+    public event Action <PlayerState> OnPlayerStateChanged;
+    public event Action<float> OnMovementBoostChanged;
+    public event Action<bool> OnJumpBoostChanged;
     [Header("Movement")]
     [SerializeField] private KeyCode movementkey;
     [SerializeField] private float movementSpeed;
@@ -19,6 +23,7 @@ public class Player : MonoBehaviour
     [SerializeField] private float slidemultiplier;
     [SerializeField] private float slideDrag;
     private StateController _statecontroller;
+    
     private void SetJump()
     {
         _playerrigidbody.linearVelocity = new Vector3(_playerrigidbody.linearVelocity.x, 0f, _playerrigidbody.linearVelocity.z);
@@ -26,13 +31,16 @@ public class Player : MonoBehaviour
     }
     private Vector3 _movementDirection;
     private float _HorizontalInput, _VerticalInput;
+    private float _startingmovementSpeed ,_startingjumpforce;
     [SerializeField] private Transform _playerorientation;
-    private Rigidbody _playerrigidbody;
+    public Rigidbody _playerrigidbody;
     private void Awake()
     {
         _playerrigidbody = GetComponent<Rigidbody>();
         _playerrigidbody.freezeRotation = true;
         _statecontroller = GetComponent<StateController>();
+        _startingmovementSpeed = movementSpeed;
+        _startingjumpforce = JumpForce;
     }
     private void Setinput()
     {
@@ -67,18 +75,17 @@ public class Player : MonoBehaviour
     }
     private void Movement()
     {
-         
-        if (sliding)
-        {
-            _playerrigidbody.AddForce(_movementDirection.normalized * movementSpeed * slidemultiplier, ForceMode.Force);
-        }
         _movementDirection = _playerorientation.forward * _VerticalInput + _playerorientation.right * _HorizontalInput;
-
+        float speedMultiplier = sliding ? slidemultiplier : 1f;
+        _playerrigidbody.AddForce(
+            _movementDirection.normalized * movementSpeed * speedMultiplier,
+            ForceMode.Force);
     }
     private void ResetJump()
     {
         canjump = true;
     }
+    #region Helpers Functions
     private bool IsGrounded()
     {
         return Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f + 0.2f, groundLayer);
@@ -97,36 +104,63 @@ public class Player : MonoBehaviour
     private void LimitPlayerSpeed()
     {
         Vector3 flatVelocity = new Vector3(_playerrigidbody.linearVelocity.x, 0f, _playerrigidbody.linearVelocity.z);
-        if (flatVelocity.magnitude > movementSpeed)
+        float maxSpeed = sliding ? movementSpeed * slidemultiplier : movementSpeed;
+        if (flatVelocity.magnitude > maxSpeed)
         {
-            Vector3 limitedVelocity = flatVelocity.normalized * movementSpeed;
+            Vector3 limitedVelocity = flatVelocity.normalized * maxSpeed;
             _playerrigidbody.linearVelocity = new Vector3(limitedVelocity.x, _playerrigidbody.linearVelocity.y, limitedVelocity.z);
         }
     }
-    private void SetStates()
+    public void SetStates()
     {
         var movementDirection = _playerorientation.forward * _VerticalInput + _playerorientation.right * _HorizontalInput;
         var isgrounded = IsGrounded();
         var currentstate = _statecontroller.GetCurrentState();
-        var isSliding = IsSliding();
-        var newstate = currentstate switch
+        var isMoving = movementDirection.sqrMagnitude > 0.0001f;
+        PlayerState newstate;
+        if (!isgrounded)
         {
-            _ when movementDirection == Vector3.zero && isgrounded && sliding => PlayerState.Idle,
-            _ when movementDirection != Vector3.zero && isgrounded && sliding => PlayerState.Moving,
-            _ when movementDirection == Vector3.zero && isgrounded && !sliding => PlayerState.Slideidle,
-            _ when movementDirection != Vector3.zero && isgrounded && !sliding => PlayerState.Sliding,
-            _ when !isgrounded => PlayerState.Jumping,
-            _ => currentstate
+            newstate = PlayerState.Jumping;
+        }
+        else if (sliding)
+        {
+            newstate = isMoving ? PlayerState.Sliding : PlayerState.Slideidle;
+        }
+        else
+        {
+            newstate = isMoving ? PlayerState.Moving : PlayerState.Idle;
+        }
 
-        };
         if( newstate != currentstate)
         {
             _statecontroller.ChangeState(newstate);
+            OnPlayerStateChanged?.Invoke(newstate);
         }
 
     }
-    private bool IsSliding()
+    public void SetMovementSpeed(float speed , float duration)
     {
-        return sliding;
+        movementSpeed += speed;
+        CancelInvoke(nameof(ResetMovementSpeed));
+        OnMovementBoostChanged?.Invoke(movementSpeed - _startingmovementSpeed);
+        Invoke(nameof(ResetMovementSpeed), duration);
     }
+    private void ResetMovementSpeed()
+    {
+        movementSpeed = _startingmovementSpeed;
+        OnMovementBoostChanged?.Invoke(0f);
+    }
+    public void SetJumpForce(float force , float duration)
+    {
+        JumpForce += force;
+        CancelInvoke(nameof(ResetJumpForce));
+        OnJumpBoostChanged?.Invoke(true);
+        Invoke(nameof(ResetJumpForce), duration);
+    }
+    private void ResetJumpForce()
+    {
+        JumpForce = _startingjumpforce;
+        OnJumpBoostChanged?.Invoke(false);
+    }
+    #endregion
 }
