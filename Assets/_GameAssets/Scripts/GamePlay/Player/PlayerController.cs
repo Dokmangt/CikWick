@@ -64,6 +64,11 @@ public class PlayerController : MonoBehaviour
     }
     private void Update()
     {
+        if (GameManager.Instance.HasWon)
+        {
+            return;
+        }
+
         Setinput();
         SetPlayerDrag();
         LimitPlayerSpeed();
@@ -71,6 +76,12 @@ public class PlayerController : MonoBehaviour
     }
     private void FixedUpdate()
     {
+        if (GameManager.Instance.HasWon)
+        {
+            _playerrigidbody.linearVelocity = Vector3.zero;
+            return;
+        }
+
         Movement();
     }
     private void Movement()
