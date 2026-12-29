@@ -14,3 +14,8 @@ public struct WheatTypes
     public const string RottenWheat = "RottenWheat";
      public const string HolyWheat = "HolyWheat";
 }
+public struct SceneNames
+{
+    public const string MainMenuScene = "MainMenu";
+    public const string Cikwick = "Cikwick";
+}

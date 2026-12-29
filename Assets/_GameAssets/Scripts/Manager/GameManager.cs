@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
+    [Header("References")]
+    [SerializeField] private WinLoseUI winLoseUI;
     public event Action<GameState> OnGameStateChanged;
     private GameState _CurrentGameState;
     [SerializeField] private int _maxEggsCount = 5;
@@ -73,9 +75,10 @@ public class GameManager : MonoBehaviour
 
         if (_currentEggCount >= _maxEggsCount)
         {
+            //win
             HasWon = true;
-            Debug.Log("Game Win!");
             OnGameWon?.Invoke();
+            winLoseUI.OnGameWin();
         }
 
         OnEggCountChanged?.Invoke(_currentEggCount, _maxEggsCount);

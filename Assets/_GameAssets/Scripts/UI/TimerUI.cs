@@ -9,8 +9,18 @@ public class TimerUI : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private float _rotationDuration ;
     [SerializeField] private Ease _rotationEase = Ease.Linear;
+    private Tween _rotationTween;
     private float _elapsedTime;
     private int _lastDisplayedSecond = -1;
+
+    public string FormattedElapsedTime
+    {
+        get
+        {
+            int totalSeconds = Mathf.FloorToInt(_elapsedTime);
+            return $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
+        }
+    }
 
     void Start()
     {
@@ -31,8 +41,15 @@ public class TimerUI : MonoBehaviour
 
     private void PlayRotationAnimation()
     {
-        _timerRotatableTransform.DORotate(new Vector3(0f,0f,-360f), _rotationDuration,RotateMode.FastBeyond360).SetEase(_rotationEase).SetLoops(-1, LoopType.Restart);
-            
+        _rotationTween = _timerRotatableTransform
+            .DORotate(new Vector3(0f, 0f, -360f), _rotationDuration, RotateMode.FastBeyond360)
+            .SetEase(_rotationEase)
+            .SetLoops(-1, LoopType.Restart);
+    }
+
+    private void OnDestroy()
+    {
+        _rotationTween?.Kill();
     }
 
     private void UpdateTimerUI()
@@ -44,8 +61,6 @@ public class TimerUI : MonoBehaviour
         }
 
         _lastDisplayedSecond = totalSeconds;
-        int minutes = totalSeconds / 60;
-        int seconds = totalSeconds % 60;
-        _timerText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
+        _timerText.text = FormattedElapsedTime;
     }
 }
